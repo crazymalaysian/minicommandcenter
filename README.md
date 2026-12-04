@@ -1,0 +1,62 @@
+# Command Hub
+
+Touch dashboard for the 1920×720 mini monitor: music control, Claude Code status + usage, a row of app shortcuts, Outlook calendar.
+
+## Requirements
+- Windows 10 or 11
+- [Node.js](https://nodejs.org) 22 or newer
+- A wide second screen (built for 1920×720)
+- Claude Code, only for the session and usage panel
+
+## Setup
+1. `npm install`
+2. Copy `config.example.json` to `config.json` and paste your Outlook ICS link into `icsUrl`
+   (Outlook on the web → Settings → Calendar → Shared calendars → Publish a calendar → ICS link).
+3. `node scripts/install-hooks.js` — adds hooks + status line to `~/.claude/settings.json` (backup is written next to it).
+   Undo with `node scripts/install-hooks.js --uninstall`.
+4. Double-click `start.vbs` (or `npm start`). A shortcut in the Startup folder runs it at login.
+5. `powershell -File scripts\install-keepalive.ps1` — scheduled task that restarts the hub within 2 minutes if it stops
+   (not after tray → Quit; running `start.vbs` again re-arms it). Remove with `-Uninstall`.
+
+## Config (`config.json`)
+| key | default | |
+|---|---|---|
+| `icsUrl` | — | Outlook ICS link (or a local .ics path for testing) |
+| `calendars` | `[]` | more feeds: `[{ "name": "Google", "url": "https://calendar.google.com/calendar/ical/.../basic.ics", "color": "#4fd1a5" }]` — Google: Settings → your calendar → Integrate calendar → *Secret address in iCal format* |
+| `liveUsage` | `false` | `true` shows account-wide Claude limits — see Privacy |
+| `chime` | `false` | soft two-note chime when a Claude session starts waiting |
+| `theme` | `dark` | `dark`, `light` or `system` (match Windows) — also set from the ⚙ button (bottom right of the calendar) |
+| `font` | `Segoe UI` | one of the 20 fonts in `src/settings.js` — also from the ⚙ button |
+| `apps` | WhatsApp, Claude, Teams, Spotify, Chrome, Files, Calculator | shortcut row: `[{ "id": "notes", "name": "Notes", "aumid": "<AppID from Get-StartApps>" }]` replaces the list — also from ⚙ → Shortcuts (up to 8, picked from your Start menu) |
+| `background` | `frosted` | `frosted` (your Windows wallpaper behind glass panels) or `solid` — also from ⚙ → Look |
+| `displaySize` | widest 2:1 screen | e.g. `"1920x720"` to pick the hub monitor by resolution |
+| `calendarDays` | 3 | today + N-1 days |
+| `calendarRefreshMinutes` | 5 | |
+| `sessionAgeOutMinutes` | 30 | idle sessions disappear after this |
+
+## How it works
+- `electron/main.js` — the app: a frameless window on the mini monitor with no taskbar button. It hides while the monitor is unplugged and comes back when it's reconnected. Runs `server.js` inside itself (unless a server is already running). Tray icon: Reload / Move back / Quit.
+- `server.js` — 127.0.0.1:7777, pushes state to the page over SSE.
+- `bridge/media.ps1` — Windows media controls (any player) via WinRT: play/pause/skip, shuffle, repeat, album art; plus the Windows master volume (`bridge/volume.cs`).
+- `bridge/app-icons.ps1` — saves each shortcut's own icon to `data/icons` (once; delete the folder to refresh). Tiles open apps with `explorer.exe shell:AppsFolder\<AppID>`.
+- `bin/hook.js` — Claude Code hook → `/hook` (silent, ≤0.5 s, always exit 0). Each session shows its latest step ("Edited server.js"); shell commands appear only by their description, never the command text.
+- `bin/statusline.js` — status line → `/statusline` for 5-hour / weekly limit %. Without it (e.g. desktop-app only) the hub shows token totals from `~/.claude/projects` logs.
+
+Calendar: a day timeline under the clock shows today's meetings (earlier ones faded, a red line for now). Tap any block or event for its details (time, location, organiser, description) and a **Join meeting** button for Teams / Meet / Zoom links. Teams links open straight in the Teams app.
+
+Burn-in: the layout drifts a few pixels around a small ring every 3 minutes (always on).
+
+Restarting: tray icon → Quit Command Hub, then run `start.vbs`. Running `start.vbs` while it's open just puts the window back.
+
+Tests: `npm test`
+
+## Privacy and security
+- The server listens on `127.0.0.1` only and refuses requests that come from other websites. Other programs running on your PC can still reach it.
+- Your calendar links stay in `config.json`, which git ignores. A calendar link gives read access to your calendar, so don't share it.
+- Token totals are read from the Claude Code logs in `~/.claude/projects`.
+- `liveUsage` is off by default. When on, the hub reads the login token Claude Code saved in `~/.claude/.credentials.json` and sends it only to `api.anthropic.com` to fetch your usage limits. It never changes or refreshes the login. That endpoint is not a documented public API and may stop working.
+
+## Licence
+MIT — see [LICENSE](LICENSE).
+
+This is a personal project, not affiliated with or endorsed by Anthropic, Microsoft, Spotify or Meta.

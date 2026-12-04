@@ -1,0 +1,19 @@
+{
+  "name": "command-hub",
+  "version": "1.0.0",
+  "description": "Touch dashboard for a small second monitor on Windows: music, Claude Code status, app shortcuts and calendar.",
+  "main": "electron/main.js",
+  "scripts": {
+    "test": "node --test",
+    "start": "electron .",
+    "postinstall": "install-electron"
+  },
+  "keywords": [],
+  "author": "Izuan",
+  "license": "MIT",
+  "dependencies": {
+    "electron": "^45.6.1",
+    "node-ical": "^0.27.7"
+  },
+  "private": true
+}

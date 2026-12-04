@@ -1,0 +1,12 @@
+{
+  "icsUrl": "https://outlook.office365.com/owa/calendar/.../calendar.ics",
+  "calendars": [
+    { "name": "Google", "url": "https://calendar.google.com/calendar/ical/.../private-.../basic.ics", "color": "#4fd1a5" }
+  ],
+  "chime": false,
+  "liveUsage": false,
+  "port": 7777,
+  "calendarDays": 3,
+  "calendarRefreshMinutes": 5,
+  "sessionAgeOutMinutes": 30
+}

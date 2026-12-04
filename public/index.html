@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Command Hub</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="wall" id="wall"></div>
+<main class="hub">
+  <section class="col music" id="music">
+    <div class="np">
+      <div class="art" id="art"><span class="art-ph">♪</span></div>
+      <div class="meta">
+        <div class="label" id="app">Music</div>
+        <div class="title mq" id="title">Nothing playing</div>
+        <div class="artist mq" id="artist"></div>
+        <div class="progress"><div class="bar"><div class="fill" id="fill"></div></div>
+          <div class="times"><span id="pos">0:00</span><span id="end">0:00</span></div></div>
+      </div>
+    </div>
+    <div class="vol" id="vol">
+      <button class="volmute" data-cmd="mute" id="volMute" aria-label="Mute">
+        <svg viewBox="0 0 24 24" class="i-on"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <svg viewBox="0 0 24 24" class="i-off"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <div class="vtrack" id="vtrack" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="100"><div class="vbar"><div class="vfill" id="vfill"></div></div><div class="vthumb" id="vthumb"></div></div>
+      <span class="vpct" id="vpct"></span>
+    </div>
+    <div class="controls">
+      <button class="btn mode" data-cmd="shuffle" id="shuffle" aria-label="Shuffle" hidden><svg viewBox="0 0 24 24"><path d="M16 4h4v4M20 4l-6 6M4 20l6-6M16 20h4v-4M20 20L4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="btn side" data-cmd="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button class="btn main" data-cmd="toggle" aria-label="Play or pause" id="toggle">
+        <svg viewBox="0 0 24 24" class="i-play"><path d="M8 5v14l11-7z"/></svg>
+        <svg viewBox="0 0 24 24" class="i-pause"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+      </button>
+      <button class="btn side" data-cmd="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+      <button class="btn mode" data-cmd="repeat" id="repeat" aria-label="Repeat" hidden><svg viewBox="0 0 24 24"><path d="M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="one">1</span></button>
+    </div>
+  </section>
+
+  <section class="col claude" id="claude">
+    <header><span class="label">Claude</span><span class="badge" id="waitBadge"></span></header>
+    <ul class="sessions" id="sessions"></ul>
+    <div class="usage" id="usage"></div>
+  </section>
+
+  <nav class="col apps" id="apps" aria-label="Apps"></nav>
+
+  <section class="col cal" id="cal">
+    <header><span class="label" id="date"></span><span class="clock" id="clock"></span></header>
+    <div class="daytl" id="timeline"></div>
+    <div class="hero" id="hero"></div>
+    <div class="agenda" id="agenda"></div>
+    <footer class="calfoot"><div class="err" id="calErr"></div>
+      <button class="gear" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.3 7.3 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.3 7.3 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.3 7.3 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.3 7.3 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
+    </footer>
+  </section>
+</main>
+<div class="sheet" id="settings">
+  <div class="card big">
+    <div class="sheet-top">
+      <div class="tabs" id="tabs">
+        <button class="tab on" data-tab="look">Look</button>
+        <button class="tab" data-tab="shortcuts">Shortcuts</button>
+      </div>
+      <button class="done" id="settingsDone">Done</button>
+    </div>
+    <div class="pane" id="pane-look">
+      <div class="row"><span class="label">Theme</span><div class="opts" id="themeOpts">
+        <button class="opt" data-theme="dark">Dark</button>
+        <button class="opt" data-theme="light">Light</button>
+        <button class="opt" data-theme="system">Match Windows</button>
+      </div></div>
+      <div class="row"><span class="label">Background</span><div class="opts" id="bgOpts">
+        <button class="opt" data-bg="frosted">Frosted wallpaper</button>
+        <button class="opt" data-bg="solid">Solid</button>
+      </div></div>
+      <div class="row top"><span class="label">Font</span><div class="fontgrid" id="fontOpts"></div></div>
+    </div>
+    <div class="pane" id="pane-shortcuts" hidden>
+      <div class="label">On the hub <span id="appCount"></span> · tap to remove</div>
+      <div class="chips" id="appsOn"></div>
+      <div class="label">All apps · tap to add</div>
+      <div class="applist" id="appsAll"></div>
+    </div>
+  </div>
+</div>
+<div class="sheet" id="evSheet"><div class="card evcard" id="evCard"></div></div>
+<div class="offline" id="offline">Reconnecting to hub…</div>
+<script src="app.js"></script>
+</body>
+</html>
