@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Command Hub</title>
+<meta name="description" content="A touch dashboard for a small second screen on Windows: music, Claude Code status, app shortcuts and calendar.">
+<style>
+  :root { --bg: #f6f7f9; --card: #fff; --text: #17202b; --dim: #576475; --line: #dde2e9; --accent: #0f7a57; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f1216; --card: #181d24; --text: #e8ecf1; --dim: #9aa6b5; --line: #29313c; --accent: #4fd1a5; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 56px 16px; }
+  h1 { font-size: 2.4rem; line-height: 1.15; margin: 0 0 12px; }
+  h2 { font-size: 1.25rem; margin: 40px 0 12px; }
+  .lead { font-size: 1.15rem; color: var(--dim); margin: 0 0 24px; }
+  a { color: var(--accent); }
+  .button { display: inline-block; padding: 10px 20px; border: 2px solid var(--accent); border-radius: 8px; font-weight: 600; text-decoration: none; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .card h3 { margin: 0 0 4px; font-size: 1rem; }
+  .card p { margin: 0; color: var(--dim); font-size: .95rem; }
+  pre { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; overflow-x: auto; font: .9rem/1.7 "Cascadia Code", Consolas, monospace; }
+  figure { margin: 32px 0 0; }
+  figure img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); }
+  figcaption { color: var(--dim); font-size: .85rem; margin-top: 6px; }
+  footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--dim); font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Command Hub</h1>
+  <p class="lead">A touch dashboard for a small second screen on Windows. Control your music, keep an eye on Claude Code, open your apps and see your next meeting, without leaving what you're doing. Built for a 1920×720 mini monitor.</p>
+  <a class="button" href="https://github.com/crazymalaysian/minicommandcenter">View on GitHub</a>
+
+  <figure>
+    <img src="screenshot.png" width="1920" height="720" alt="Command Hub showing music controls, three Claude Code sessions with usage bars, app shortcuts and today's calendar">
+    <figcaption>Shown with made-up data.</figcaption>
+  </figure>
+
+  <h2>What's on the screen</h2>
+  <div class="grid">
+    <div class="card"><h3>Music</h3><p>Album art, play, pause, skip, shuffle, repeat and Windows volume.</p></div>
+    <div class="card"><h3>Claude Code</h3><p>Which sessions are working or waiting for you, their latest step, and your usage.</p></div>
+    <div class="card"><h3>Calendar</h3><p>Outlook and Google feeds, a day timeline, event details and a Join button for meetings.</p></div>
+    <div class="card"><h3>Shortcuts</h3><p>Up to eight apps from your Start menu, one tap away.</p></div>
+    <div class="card"><h3>Your look</h3><p>Light, dark or system theme, frosted glass over your wallpaper, and 20 fonts.</p></div>
+    <div class="card"><h3>Stays local</h3><p>Runs on your own PC and refuses requests from other websites.</p></div>
+  </div>
+
+  <h2>Get started</h2>
+  <p>You need Windows 10 or 11, Node.js 22 or newer and a wide second screen. Claude Code is only needed for its panel.</p>
+<pre>git clone https://github.com/crazymalaysian/minicommandcenter.git
+cd minicommandcenter
+npm install
+copy config.example.json config.json</pre>
+  <p>Add your calendar link to <code>config.json</code>, then double-click <code>start.vbs</code>. The <a href="https://github.com/crazymalaysian/minicommandcenter#readme">README</a> covers the Claude Code hooks, settings and privacy.</p>
+
+  <footer>MIT licence. A personal project, not affiliated with or endorsed by Anthropic, Microsoft, Spotify or Meta.</footer>
+</main>
+</body>
+</html>
