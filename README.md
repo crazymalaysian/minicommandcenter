@@ -2,6 +2,9 @@
 
 Touch dashboard for the 1920×720 mini monitor: music control, Claude Code status + usage, a row of app shortcuts, Outlook calendar.
 
+![Command Hub showing music controls, Claude Code sessions and usage, app shortcuts and a calendar](docs/screenshot.png)
+*Shown with made-up data.*
+
 ## Requirements
 - Windows 10 or 11
 - [Node.js](https://nodejs.org) 22 or newer
