@@ -5,7 +5,7 @@ Touch dashboard for the 1920×720 mini monitor: music control, Claude Code statu
 ## Requirements
 - Windows 10 or 11
 - [Node.js](https://nodejs.org) 22 or newer
-- A wide second screen (built for 1920×720)
+- A wide second screen, ideally a touch screen (built for 1920×720)
 - Claude Code, only for the session and usage panel
 
 ## Setup
