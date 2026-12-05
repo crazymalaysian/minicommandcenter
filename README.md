@@ -12,14 +12,24 @@ Touch dashboard for the 1920×720 mini monitor: music control, Claude Code statu
 - Claude Code, only for the session and usage panel
 
 ## Setup
-1. `npm install`
-2. Copy `config.example.json` to `config.json` and paste your Outlook ICS link into `icsUrl`
-   (Outlook on the web → Settings → Calendar → Shared calendars → Publish a calendar → ICS link).
-3. `node scripts/install-hooks.js` — adds hooks + status line to `~/.claude/settings.json` (backup is written next to it).
-   Undo with `node scripts/install-hooks.js --uninstall`.
-4. Double-click `start.vbs` (or `npm start`). A shortcut in the Startup folder runs it at login.
-5. `powershell -File scripts\install-keepalive.ps1` — scheduled task that restarts the hub within 2 minutes if it stops
-   (not after tray → Quit; running `start.vbs` again re-arms it). Remove with `-Uninstall`.
+Install [Node.js](https://nodejs.org) and [Git](https://git-scm.com) first, then run these in PowerShell:
+
+```powershell
+git clone https://github.com/crazymalaysian/minicommandcenter.git
+cd minicommandcenter
+npm install
+copy config.example.json config.json
+```
+
+`npm install` also downloads Electron. Then:
+
+1. **Calendar:** open `config.json` and replace the example `icsUrl` with your Outlook ICS link (Outlook on the web → Settings → Calendar → Shared calendars → Publish a calendar → ICS link). Replace or delete the example `calendars` entry too.
+2. **Start it:** double-click `start.vbs` (or run `npm start`).
+
+Optional:
+- **Claude Code panel:** `node scripts/install-hooks.js` adds hooks and a status line to `~/.claude/settings.json` (a backup is written next to it). Undo with `node scripts/install-hooks.js --uninstall`. Run the uninstall before moving or renaming the folder.
+- **Run at login:** press Win+R, enter `shell:startup`, and put a shortcut to `start.vbs` in that folder.
+- **Restart if it stops:** `powershell -ExecutionPolicy Bypass -File scriptsinstall-keepalive.ps1` adds a scheduled task that brings the hub back within 2 minutes (not after tray → Quit; running `start.vbs` again re-arms it). Remove it by running the same command with `-Uninstall`.
 
 ## Config (`config.json`)
 | key | default | |
