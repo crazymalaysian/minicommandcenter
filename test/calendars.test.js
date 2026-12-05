@@ -24,3 +24,20 @@ test('merge tags events with calendar, sorts, and drops cross-calendar duplicate
   ]);
   assert.deepStrictEqual(out.map(e => `${e.title}/${e.calendar}/${e.color}`), ['Standup/Outlook/#1', 'Gym/Google/#2', 'Lunch/Outlook/#1']);
 });
+
+test('cachedEvents parses again only when a feed, the day or the settings change', () => {
+  const { cachedEvents } = require('../src/calendars');
+  const cached = cachedEvents();
+  const get = (feeds, now, days) => cached(feeds, now, days, { includeEarlierToday: true }); // as the hub calls it
+  const cal = { url: 'u', name: 'Outlook', color: '#1' };
+  const ics = title => `BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nUID:1\nSUMMARY:${title}\nDTSTART:20261202T080000Z\nDTEND:20261202T090000Z\nEND:VEVENT\nEND:VCALENDAR`;
+  const at = (day, h) => new Date(2026, 11, day, h);
+  const feed = text => [{ cal, text }];
+  const first = get(feed(ics('A')), at(2, 9), 3);
+  assert.strictEqual(get(feed(ics('A')), at(2, 17), 3), first); // same feed, same day
+  const changed = get(feed(ics('B')), at(2, 17), 3);
+  assert.deepStrictEqual(changed.map(e => e.title), ['B']);
+  assert.notStrictEqual(get(feed(ics('B')), at(3, 0), 3), changed); // past midnight
+  const next = get(feed(ics('B')), at(3, 1), 3);
+  assert.notStrictEqual(get(feed(ics('B')), at(3, 1), 5), next); // calendarDays changed
+});

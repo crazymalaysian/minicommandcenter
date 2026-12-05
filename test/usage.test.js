@@ -73,3 +73,21 @@ test('nextReset rolls a remembered reset forward by whole periods', () => {
   assert.strictEqual(nextReset(known, Date.parse('2026-11-20T00:00:00Z'), week), known);
   assert.strictEqual(nextReset(null, 0, week), null);
 });
+
+test('fromLogs only re-reads files that changed', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hub-'));
+  const file = path.join(dir, 'a.jsonl');
+  const now = Date.now();
+  const line = n => JSON.stringify({ type: 'assistant', timestamp: new Date(now - 1000).toISOString(), message: { usage: { input_tokens: n } } }) + '\n';
+  const stamp = new Date(now - 5000);
+  const write = text => { fs.writeFileSync(file, text); fs.utimesSync(file, stamp, stamp); };
+  const week = async () => (await fromLogs(dir, now)).weekly.tokens;
+  write(line(11));
+  assert.strictEqual(await week(), 11);
+  write(line(22)); // same size and modified time: served from the cache
+  assert.strictEqual(await week(), 11);
+  write(line(22) + line(33)); // grew
+  assert.strictEqual(await week(), 55);
+  fs.rmSync(file);
+  assert.strictEqual(await week(), 0);
+});

@@ -67,26 +67,46 @@ function nextReset(knownMs, now, periodMs) {
   return knownMs + Math.ceil((now - knownMs) / periodMs) * periodMs;
 }
 
+// What each log file held last time, so only files that changed are read again.
+const logCache = new Map(); // path -> { mtime, size, entries: [[timestamp, tokens]] }
+
+async function readEntries(file) {
+  const entries = [];
+  const rl = readline.createInterface({ input: fs.createReadStream(file), crlfDelay: Infinity });
+  for await (const line of rl) {
+    if (!line.includes('"usage"')) continue;
+    let o;
+    try { o = JSON.parse(line); } catch { continue; }
+    const u = o.type === 'assistant' && o.message && o.message.usage;
+    if (!u) continue;
+    entries.push([Date.parse(o.timestamp), (u.input_tokens || 0) + (u.output_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0)]);
+  }
+  return entries;
+}
+
 async function fromLogs(projectsDir, now) {
   let five = 0, week = 0;
   const recent = [];
+  const seen = new Set();
   for (const file of walk(projectsDir)) {
-    try { if (now - fs.statSync(file).mtimeMs > D7) continue; } catch { continue; }
-    const rl = readline.createInterface({ input: fs.createReadStream(file), crlfDelay: Infinity });
-    for await (const line of rl) {
-      if (!line.includes('"usage"')) continue;
-      let o;
-      try { o = JSON.parse(line); } catch { continue; }
-      const u = o.type === 'assistant' && o.message && o.message.usage;
-      if (!u) continue;
-      const age = now - Date.parse(o.timestamp);
+    let st;
+    try { st = fs.statSync(file); } catch { continue; }
+    if (now - st.mtimeMs > D7) continue;
+    let hit = logCache.get(file);
+    if (!hit || hit.mtime !== st.mtimeMs || hit.size !== st.size) {
+      try { hit = { mtime: st.mtimeMs, size: st.size, entries: await readEntries(file) }; } catch { continue; }
+      logCache.set(file, hit);
+    }
+    seen.add(file);
+    for (const [t, n] of hit.entries) {
+      const age = now - t;
       if (!(age >= 0 && age <= D7)) continue;
-      const n = (u.input_tokens || 0) + (u.output_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0);
       week += n;
       if (age <= H5) five += n;
-      if (age <= 2 * H5) recent.push(now - age);
+      if (age <= 2 * H5) recent.push(t);
     }
   }
+  for (const file of logCache.keys()) if (file.startsWith(projectsDir) && !seen.has(file)) logCache.delete(file);
   const win = estimateWindow(recent, now);
   return { fiveHour: { tokens: five, ...(win || {}) }, weekly: { tokens: week } };
 }

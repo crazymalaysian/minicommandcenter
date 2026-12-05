@@ -50,4 +50,19 @@ function eventsFor(texts, now, days, opts) {
   }));
 }
 
-module.exports = { calendarList, fetchIcs, merge, eventsFor };
+// eventsFor, remembering the last answer: parsing a few MB of ICS takes real time and memory, and the result
+// only changes when a feed or the calendar settings change, or the date rolls over.
+function cachedEvents() {
+  let key = '', texts = [], events = [];
+  return (feeds, now, days, opts) => {
+    const nextKey = JSON.stringify([new Date(now).toDateString(), days, opts, feeds.map(f => f.cal)]);
+    if (nextKey !== key || feeds.length !== texts.length || feeds.some((f, i) => f.text !== texts[i])) {
+      events = eventsFor(feeds, now, days, opts);
+      key = nextKey;
+      texts = feeds.map(f => f.text);
+    }
+    return events;
+  };
+}
+
+module.exports = { calendarList, fetchIcs, merge, eventsFor, cachedEvents };

@@ -114,5 +114,5 @@ while ($true) {
     [Console]::Out.WriteLine(($state | ConvertTo-Json -Compress))
     [Console]::Out.Flush()
   }
-  Start-Sleep -Milliseconds 500
+  $pending.Wait(1000) | Out-Null  # poll once a second, but wake at once when a button is tapped
 }

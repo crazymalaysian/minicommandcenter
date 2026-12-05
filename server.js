@@ -4,7 +4,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { createSessions } = require('./src/sessions');
 const { fromStatusLine, fromLogs, nextReset, D7 } = require('./src/usage');
-const { calendarList, fetchIcs, eventsFor } = require('./src/calendars');
+const { calendarList, fetchIcs, cachedEvents } = require('./src/calendars');
 const { createMedia } = require('./src/media');
 const { fetchUsage } = require('./src/anthropicUsage');
 const { readSettings, validate: validateSettings, FONTS } = require('./src/settings');
@@ -163,11 +163,15 @@ async function refreshCalendar() {
   recomputeCalendar();
   broadcast();
 }
+const eventsFor = cachedEvents();
 function recomputeCalendar() { // also drops events from before today between fetches
   const cals = calendarList(config);
   state.calendar.events = eventsFor(cals.map(cal => ({ cal, text: calendarTexts.get(cal.url) })), new Date(), config.calendarDays || 3, { includeEarlierToday: true });
 }
 async function refreshLogs() {
+  // Token totals only show when the real limits are missing, so don't scan the logs while we have them.
+  const lim = state.usage.limits;
+  if (lim && lim.fiveHour && lim.weekly && Date.now() - state.usage.limitsAt < STATUSLINE_FRESH_MS) return;
   try { state.usage.logs = await fromLogs(PROJECTS_DIR, Date.now()); } catch {}
   broadcast();
 }
