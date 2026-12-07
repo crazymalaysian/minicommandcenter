@@ -52,7 +52,7 @@ function createWindow() {
     show: false, frame: false, skipTaskbar: true, resizable: false, movable: false, minimizable: false,
     maximizable: false, fullscreenable: false, backgroundColor: '#0b0d12', title: 'Command Hub',
     roundedCorners: false, thickFrame: false, // no Windows 11 rounded corners / 1px border
-    webPreferences: { backgroundThrottling: false },
+    webPreferences: { backgroundThrottling: false, spellcheck: false }, // nothing to type, so no dictionaries
   });
   win.webContents.setVisualZoomLevelLimits(1, 1); // no pinch zoom
   win.webContents.on('did-fail-load', () => setTimeout(() => win && win.loadURL(URL), 2000)); // server still starting

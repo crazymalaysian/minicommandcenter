@@ -262,6 +262,12 @@ const server = http.createServer(async (req, res) => {
       require('node:child_process').spawn('rundll32.exe', ['url.dll,FileProtocolHandler', target], { detached: true, stdio: 'ignore' }).unref();
       return res.end('ok');
     }
+    if (req.method === 'GET' && url.pathname === '/art') {
+      const art = media.art();
+      if (!art) { res.writeHead(404); return res.end(); }
+      res.writeHead(200, { 'content-type': art.type, 'cache-control': 'max-age=3600', 'x-content-type-options': 'nosniff' });
+      return res.end(art.buf);
+    }
     if (req.method === 'GET' && url.pathname === '/wallpaper') {
       return fs.readFile(WALLPAPER, (err, buf) => {
         if (err) { res.writeHead(404); return res.end(); }
@@ -319,7 +325,7 @@ server.listen(PORT, '127.0.0.1', () => {
   setInterval(refreshCalendar, (config.calendarRefreshMinutes || 5) * 60 * 1000);
   setInterval(refreshLogs, 60 * 1000);
   if (config.liveUsage === true && !process.env.HUB_NO_LIVE) refreshLive();
-  setInterval(() => { recomputeCalendar(); broadcast(true); }, 5000);
+  setInterval(() => { recomputeCalendar(); broadcast(); }, 5000); // sends only if something changed
 });
 
 process.on('SIGINT', () => { media.stop(); process.exit(0); });

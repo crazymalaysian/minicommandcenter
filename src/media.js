@@ -1,6 +1,7 @@
 const { spawn } = require('node:child_process');
 const { EventEmitter } = require('node:events');
 const path = require('node:path');
+const { createHash } = require('node:crypto');
 const readline = require('node:readline');
 
 const SCRIPT = path.join(__dirname, '..', 'bridge', 'media.ps1');
@@ -17,11 +18,21 @@ const COMMANDS = new Set(['toggle', 'play', 'pause', 'next', 'prev', 'shuffle', 
 // "volume 0" … "volume 100" as well
 const isVolume = cmd => /^volume (\d{1,3})$/.test(cmd) && Number(cmd.slice(7)) <= 100;
 
+// The bridge sends the cover as a data: URI. Kept in the state it would be re-sent to the page with every
+// update, so hold the bytes here and give the page a short address that changes only with the picture.
+function readArt(uri) {
+  const m = /^data:(image\/[a-z+.-]+);base64,(.+)$/.exec(uri || '');
+  if (!m) return null;
+  const buf = Buffer.from(m[2], 'base64');
+  return { buf, type: m[1], ver: createHash('sha1').update(buf).digest('hex').slice(0, 12) };
+}
+
 function createMedia() {
   const em = new EventEmitter();
   let child = null;
   let state = { status: 'None', title: '', artist: '', app: '', pos: 0, end: 0, updated: 0, art: '', shuffle: null, repeat: null, volume: null, muted: false };
   let stopped = false;
+  let art = null;
   let failures = 0; // quick exits in a row
 
   function start() {
@@ -32,7 +43,8 @@ function createMedia() {
     readline.createInterface({ input: child.stdout }).on('line', line => {
       let m;
       try { m = JSON.parse(line); } catch { return; }
-      state = { ...state, ...m, art: m.art !== undefined ? m.art : state.art };
+      if (m.art !== undefined) art = readArt(m.art);
+      state = { ...state, ...m, art: art ? `/art?v=${art.ver}` : '' };
       em.emit('state', state);
     });
     child.stderr.on('data', d => em.emit('error', String(d)));
@@ -49,9 +61,10 @@ function createMedia() {
     return true;
   };
   em.get = () => state;
+  em.art = () => art;
   em.stop = () => { stopped = true; if (child) child.kill(); };
   start();
   return em;
 }
 
-module.exports = { createMedia, COMMANDS, chooseBridge };
+module.exports = { createMedia, COMMANDS, chooseBridge, readArt };

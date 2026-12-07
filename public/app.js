@@ -311,6 +311,24 @@
   const FONT_STACK = { 'Segoe UI': '"Segoe UI Variable Display", "Segoe UI"' };
   let pending = null; // choice tapped but not yet echoed back by the server
   let lastWall = 0, lastFont = '';
+  // The wallpaper is only ever seen blurred, so draw a small copy: a 4K one costs about 33 MB of graphics memory.
+  let wallUrl = '';
+  async function showWallpaper(version) {
+    const full = `/wallpaper?v=${version}`;
+    let url = full;
+    try {
+      const blob = await (await fetch(full)).blob();
+      const small = await createImageBitmap(blob, { resizeWidth: 640, resizeQuality: 'high' });
+      const canvas = Object.assign(document.createElement('canvas'), { width: small.width, height: small.height });
+      canvas.getContext('2d').drawImage(small, 0, 0);
+      small.close();
+      url = URL.createObjectURL(await new Promise((ok, fail) => canvas.toBlob(b => (b ? ok(b) : fail()), 'image/jpeg', 0.85)));
+    } catch {} // fall back to the original picture
+    if (version !== lastWall) return; // changed again while we were working
+    $('wall').style.backgroundImage = `url("${url}")`;
+    if (wallUrl) URL.revokeObjectURL(wallUrl);
+    wallUrl = url === full ? '' : url;
+  }
   function applySettings(s) {
     const cur = { ...(s || {}), ...(pending || {}) };
     if (pending && s && Object.keys(pending).every(k => s[k] === pending[k])) pending = null;
@@ -319,7 +337,7 @@
     // Frosted needs the wallpaper; without one (not found) the hub stays solid.
     const wall = S && S.wallpaper;
     document.documentElement.dataset.bg = bg === 'frosted' && wall ? 'frosted' : 'solid';
-    if (wall && wall !== lastWall) { lastWall = wall; $('wall').style.backgroundImage = `url("/wallpaper?v=${wall}")`; }
+    if (wall && wall !== lastWall) { lastWall = wall; showWallpaper(wall); }
     document.querySelectorAll('#bgOpts .opt').forEach(b => b.classList.toggle('on', b.dataset.bg === bg));
     document.documentElement.style.setProperty('--font', FONT_STACK[font] || `"${font}"`);
     if (font !== lastFont) { if (lastFont) remeasure(); lastFont = font; } // new font, new text widths
@@ -512,6 +530,8 @@
     };
     es.onerror = () => $('offline').classList.add('show'); // EventSource retries itself
   }
-  setInterval(() => { if (S) { renderProgress(); renderCalendar(); } }, 1000);
+  // The hub only sends when something changes, so the "2m ago" and reset countdowns are redrawn from here.
+  let ticks = 0;
+  setInterval(() => { if (S) { renderProgress(); renderCalendar(); if (++ticks % 10 === 0) renderClaude(); } }, 1000);
   connect();
 })();

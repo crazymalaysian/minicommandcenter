@@ -89,7 +89,7 @@ static class Bridge {
     }) { IsBackground = true }.Start();
 
     GlobalSystemMediaTransportControlsSessionManager mgr = Await(GlobalSystemMediaTransportControlsSessionManager.RequestAsync());
-    string lastKey = null, lastLine = null, art = ""; int artTries = 0;
+    string lastKey = null, lastLine = null, art = ""; int artTries = 0, polls = 0;
 
     while (true) {
       string cmd;
@@ -99,6 +99,10 @@ static class Bridge {
         try { Run(mgr, cmd); } catch { }
         Thread.Sleep(150); // let the player update before we read it back
       }
+
+      // Each poll creates Windows objects that hold native memory (the cover art among it). .NET only frees them
+      // when it collects, which a program this small rarely does on its own, so ask every few seconds.
+      if (++polls % 10 == 0) { GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); }
 
       string app = "", title = "", artist = "", status = "None", error = null, artOut = null;
       double pos = 0, end = 0; long updated = 0;

@@ -32,3 +32,15 @@ test('compiled bridge prints a state line and quits when its input closes', { sk
   child.stdin.end();
   await Promise.race([exited, new Promise((_, rej) => setTimeout(() => rej(new Error('did not exit')), 4000))]);
 });
+
+test('album art is kept as bytes and addressed by its content', () => {
+  const { readArt } = require('../src/media');
+  const uri = bytes => `data:image/png;base64,${Buffer.from(bytes).toString('base64')}`;
+  const a = readArt(uri('cover one'));
+  assert.strictEqual(a.type, 'image/png');
+  assert.strictEqual(String(a.buf), 'cover one');
+  assert.strictEqual(readArt(uri('cover one')).ver, a.ver); // same picture, same address, even after a restart
+  assert.notStrictEqual(readArt(uri('cover two')).ver, a.ver);
+  assert.strictEqual(readArt(''), null);
+  assert.strictEqual(readArt('data:text/html;base64,PGI+'), null); // only images
+});

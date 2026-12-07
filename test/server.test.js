@@ -124,3 +124,22 @@ test('requests from other websites are refused', async t => {
   assert.strictEqual(await status('POST', '/dismiss?id=x', { host: `localhost:${PORT}`, origin: `http://localhost:${PORT}` }), 200);
   assert.strictEqual(await status('POST', '/dismiss?id=x', {}), 200); // the hook forwarders send no Origin
 });
+
+test('a huge tool event still updates the session, and file contents are not forwarded', async t => {
+  const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env });
+  t.after(() => srv.kill());
+  await new Promise(r => srv.stdout.once('data', r));
+  const big = 'x'.repeat(1.6e6);
+  spawnSync(process.execPath, [path.join(__dirname, '..', 'bin', 'hook.js')], {
+    env, input: JSON.stringify({ hook_event_name: 'PostToolUse', session_id: 'big', cwd: 'C:/p/my-app', tool_name: 'Write', tool_input: { file_path: 'C:/p/my-app/data.json', content: big }, tool_response: { content: big } }),
+  });
+  const s = (await firstEvent()).sessions.find(x => x.id === 'big');
+  assert.ok(s, 'session missing');
+  assert.strictEqual(s.activity, 'Wrote data.json');
+});
+
+test('trim keeps only what the hub reads', () => {
+  const { trim } = require('../bin/hook.js');
+  assert.deepStrictEqual(trim({ hook_event_name: 'PostToolUse', session_id: 's', cwd: 'c', tool_name: 'Bash', tool_input: { command: 'secret', description: 'List files' }, tool_response: 'out', prompt: 'p' }),
+    { hook_event_name: 'PostToolUse', session_id: 's', cwd: 'c', tool_name: 'Bash', tool_input: { description: 'List files' } });
+});
