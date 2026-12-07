@@ -6,7 +6,7 @@
   "scripts": {
     "test": "node --test",
     "start": "electron .",
-    "postinstall": "install-electron && node scripts/trim-locales.js"
+    "postinstall": "install-electron && node scripts/trim-locales.js && node scripts/build-bridge.js"
   },
   "keywords": [],
   "author": "Izuan",

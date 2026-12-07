@@ -50,7 +50,7 @@ Optional:
 ## How it works
 - `electron/main.js` — the app: a frameless window on the mini monitor with no taskbar button. It hides while the monitor is unplugged and comes back when it's reconnected. Runs `server.js` inside itself (unless a server is already running). Tray icon: Reload / Move back / Quit.
 - `server.js` — 127.0.0.1:7777, pushes state to the page over SSE.
-- `bridge/media.ps1` — Windows media controls (any player) via WinRT: play/pause/skip, shuffle, repeat, album art; plus the Windows master volume (`bridge/volume.cs`).
+- `bridge/media.cs` — Windows media controls (any player) via WinRT: play/pause/skip, shuffle, repeat, album art; plus the Windows master volume (`bridge/volume.cs`). `npm install` compiles it to `bridge/media.exe` with the C# compiler built into Windows (about 5 MB of memory). If that build isn't available, the hub falls back to `bridge/media.ps1`, the same thing as a PowerShell script (about 40 MB); set `HUB_MEDIA_BRIDGE=ps1` to force it.
 - `bridge/app-icons.ps1` — saves each shortcut's own icon to `data/icons` (once; delete the folder to refresh). Tiles open apps with `explorer.exe shell:AppsFolder\<AppID>`.
 - `bin/hook.js` — Claude Code hook → `/hook` (silent, ≤0.5 s, always exit 0). Each session shows its latest step ("Edited server.js"); shell commands appear only by their description, never the command text.
 - `bin/statusline.js` — status line → `/statusline` for 5-hour / weekly limit %. Without it (e.g. desktop-app only) the hub shows token totals from `~/.claude/projects` logs.

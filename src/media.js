@@ -4,6 +4,15 @@ const path = require('node:path');
 const readline = require('node:readline');
 
 const SCRIPT = path.join(__dirname, '..', 'bridge', 'media.ps1');
+const EXE = path.join(__dirname, '..', 'bridge', 'media.exe');
+
+// The compiled bridge (built by scripts/build-bridge.js) uses far less memory than the PowerShell script,
+// which stays as the fallback: used when the build isn't there, when HUB_MEDIA_BRIDGE=ps1, or after the exe
+// has failed to start three times in a row.
+function chooseBridge({ exeExists, env, failures }) {
+  if (exeExists && env.HUB_MEDIA_BRIDGE !== 'ps1' && failures < 3) return { file: EXE, args: [] };
+  return { file: 'powershell.exe', args: ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', SCRIPT] };
+}
 const COMMANDS = new Set(['toggle', 'play', 'pause', 'next', 'prev', 'shuffle', 'repeat', 'mute']);
 // "volume 0" … "volume 100" as well
 const isVolume = cmd => /^volume (\d{1,3})$/.test(cmd) && Number(cmd.slice(7)) <= 100;
@@ -13,9 +22,13 @@ function createMedia() {
   let child = null;
   let state = { status: 'None', title: '', artist: '', app: '', pos: 0, end: 0, updated: 0, art: '', shuffle: null, repeat: null, volume: null, muted: false };
   let stopped = false;
+  let failures = 0; // quick exits in a row
 
   function start() {
-    child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', SCRIPT], { windowsHide: true });
+    const bridge = chooseBridge({ exeExists: require('node:fs').existsSync(EXE), env: process.env, failures });
+    const startedAt = Date.now();
+    child = spawn(bridge.file, bridge.args, { windowsHide: true });
+    child.on('error', () => {}); // a missing program surfaces as 'exit' below
     readline.createInterface({ input: child.stdout }).on('line', line => {
       let m;
       try { m = JSON.parse(line); } catch { return; }
@@ -25,6 +38,7 @@ function createMedia() {
     child.stderr.on('data', d => em.emit('error', String(d)));
     child.on('exit', () => {
       child = null;
+      failures = Date.now() - startedAt < 5000 ? failures + 1 : 0;
       if (!stopped) setTimeout(start, 3000);
     });
   }
@@ -40,4 +54,4 @@ function createMedia() {
   return em;
 }
 
-module.exports = { createMedia, COMMANDS };
+module.exports = { createMedia, COMMANDS, chooseBridge };

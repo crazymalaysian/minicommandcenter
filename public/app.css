@@ -1,6 +1,7 @@
 :root {
   --bg: #0b0d10;
   --panel: #14171c;
+  --thumb: #14171c; /* solid, unlike --panel which turns see-through in frosted mode */
   --line: #232830;
   --text: #eef1f5;
   --muted: #8a93a0;
@@ -16,6 +17,7 @@
 }
 /* Light theme: chosen in the ⚙ panel, or "Match Windows" when Windows apps are set to light. */
 :root[data-theme="light"] {
+  --thumb: #ffffff;
   --bg: #e9edf2; --panel: #ffffff; --line: #d9dee6; --text: #12151a; --muted: #5b6472; --dim: #8a93a0;
   --accent: #2f62d8; --ok: #138a63; --warn: #b86e00; --hot: #d23d32;
   --art: #e4e8ee; --btn: #e4e8ee; --btn-press: #cdd3dc; --main-press: #3a4150; --row: #f2f4f7; --row-wait: #fff1d6;
@@ -24,6 +26,7 @@
 }
 @media (prefers-color-scheme: light) {
   :root[data-theme="system"] {
+    --thumb: #ffffff;
     --bg: #e9edf2; --panel: #ffffff; --line: #d9dee6; --text: #12151a; --muted: #5b6472; --dim: #8a93a0;
     --accent: #2f62d8; --ok: #138a63; --warn: #b86e00; --hot: #d23d32;
     --art: #e4e8ee; --btn: #e4e8ee; --btn-press: #cdd3dc; --main-press: #3a4150; --row: #f2f4f7; --row-wait: #fff1d6;
@@ -118,7 +121,7 @@ html, body {
 .vtrack { flex: 1; height: 52px; position: relative; display: flex; align-items: center; cursor: pointer; touch-action: none; }
 .vbar { width: 100%; height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
 .vfill { height: 100%; width: 0; background: var(--text); }
-.vthumb { position: absolute; top: 50%; left: 0; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: var(--panel); border: 3px solid var(--text); box-shadow: 0 2px 8px var(--shadow); }
+.vthumb { position: absolute; top: 50%; left: 0; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: var(--thumb); border: 3px solid var(--text); box-shadow: 0 2px 8px var(--shadow); }
 .vol.muted .vfill { background: var(--dim); }
 .vol.muted .vthumb { border-color: var(--dim); }
 .vpct { flex: none; width: 48px; text-align: right; font-size: 18px; color: var(--muted); font-variant-numeric: tabular-nums; }
