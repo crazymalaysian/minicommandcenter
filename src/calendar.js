@@ -48,6 +48,10 @@ function details(src, fallback = {}) {
   };
 }
 
+// Out-of-office and leave are often booked with times ("08:00 to 08:00 next week"). Anything a day or longer is
+// shown as all day, so it doesn't fill the timeline or take the "Now" card from a real meeting.
+const isAllDay = (dateOnly, start, end) => dateOnly || end - start >= DAY;
+
 // includeEarlierToday keeps today's events that already ended (for the day timeline); the agenda hides them.
 function upcoming(icsText, now, days = 3, { includeEarlierToday = false } = {}) {
   const data = ical.sync.parseICS(icsText);
@@ -59,12 +63,12 @@ function upcoming(icsText, now, days = 3, { includeEarlierToday = false } = {}) 
   for (const ev of Object.values(data)) {
     if (!ev || ev.type !== 'VEVENT' || !ev.start) continue;
     if (ev.status === 'CANCELLED') continue;
-    const allDay = ev.datetype === 'date';
-    const dur = (ev.end ? +ev.end : +ev.start + (allDay ? DAY : 0)) - +ev.start;
+    const dateOnly = ev.datetype === 'date';
+    const dur = (ev.end ? +ev.end : +ev.start + (dateOnly ? DAY : 0)) - +ev.start;
     const push = (start, src) => {
       const end = new Date(+start + dur);
       if (end <= from || start >= to) return;
-      out.push({ title: String(src.summary || '(no title)'), start, end, allDay, location: text(src.location), ...details(src) });
+      out.push({ title: String(src.summary || '(no title)'), start, end, allDay: isAllDay(dateOnly, start, end), location: text(src.location), ...details(src) });
     };
 
     if (ev.rrule) {
@@ -81,7 +85,7 @@ function upcoming(icsText, now, days = 3, { includeEarlierToday = false } = {}) 
         const odur = (o.end ? +o.end : +o.start) - +o.start;
         const end = new Date(+o.start + odur);
         if (end <= from || o.start >= to) continue;
-        out.push({ title: String(o.summary || ev.summary || '(no title)'), start: o.start, end, allDay, location: text(o.location || ev.location), ...details(o, ev) });
+        out.push({ title: String(o.summary || ev.summary || '(no title)'), start: o.start, end, allDay: isAllDay(dateOnly, o.start, end), location: text(o.location || ev.location), ...details(o, ev) });
       }
     } else {
       push(ev.start, ev);

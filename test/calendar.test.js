@@ -70,6 +70,20 @@ test('carries location and allDay', () => {
   assert.strictEqual(ev.find(e => e.title === 'Vendor call').allDay, false);
 });
 
+test('a timed event of 24 hours or more counts as all day (out-of-office booked with times)', () => {
+  const ev = (uid, title, start, end) => `BEGIN:VEVENT\nUID:${uid}\nSUMMARY:${title}\nDTSTART;TZID=Singapore Standard Time:${start}\nDTEND;TZID=Singapore Standard Time:${end}\nEND:VEVENT`;
+  const text = ics.replace('END:VCALENDAR', [
+    ev('o1', 'Out of office', '20261201T080000', '20261210T080000'),
+    ev('o2', 'One day off', '20261202T090000', '20261203T090000'),
+    ev('o3', 'Long workshop', '20261202T090000', '20261203T083000'),
+  ].join('\n') + '\nEND:VCALENDAR');
+  const out = upcoming(text, now, 3);
+  const allDay = title => out.find(e => e.title === title).allDay;
+  assert.strictEqual(allDay('Out of office'), true);
+  assert.strictEqual(allDay('One day off'), true);
+  assert.strictEqual(allDay('Long workshop'), false); // under 24 hours stays on the timeline
+});
+
 test('includeEarlierToday keeps today\'s ended events (for the day timeline)', () => {
   const titles = upcoming(ics, now, 3, { includeEarlierToday: true }).map(e => e.title);
   assert.ok(titles.includes('Already over'));
