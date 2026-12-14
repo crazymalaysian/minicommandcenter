@@ -8,7 +8,8 @@
 
   // ---- stray-touch guards ----
   ['contextmenu', 'gesturestart', 'dragstart', 'selectstart'].forEach(e => document.addEventListener(e, ev => ev.preventDefault()));
-  document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+  // A finger drag does nothing, except on the lists that scroll.
+  document.addEventListener('touchmove', e => { if (!e.target.closest('.agenda, .desc, .applist')) e.preventDefault(); }, { passive: false });
   document.addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
 
   // ---- formatting ----
