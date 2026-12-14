@@ -1,6 +1,6 @@
 # Command Hub
 
-Touch dashboard for the 1920×720 mini monitor: music control, Claude Code status + usage, a row of app shortcuts, Outlook calendar.
+Touch dashboard for the 1920×720 mini monitor: today's meetings across the top, music control, Claude Code status + usage, Outlook calendar and app shortcuts. When a Claude Code session is waiting for you, a large alert covers the Claude and calendar list panels until you dismiss it or answer.
 
 ![Command Hub showing music controls, Claude Code sessions and usage, app shortcuts and a calendar](docs/screenshot.png)
 *Shown with made-up data.*
@@ -40,7 +40,7 @@ Optional:
 | `chime` | `false` | soft two-note chime when a Claude session starts waiting |
 | `theme` | `dark` | `dark`, `light` or `system` (match Windows) — also set from the ⚙ button (bottom right of the calendar) |
 | `font` | `Segoe UI` | one of the 20 fonts in `src/settings.js` — also from the ⚙ button |
-| `apps` | WhatsApp, Claude, Teams, Spotify, Chrome, Files, Calculator | shortcut row: `[{ "id": "notes", "name": "Notes", "aumid": "<AppID from Get-StartApps>" }]` replaces the list — also from ⚙ → Shortcuts (up to 8, picked from your Start menu) |
+| `apps` | WhatsApp, Claude, Teams, Spotify, Chrome, Files, Calculator | shortcuts: `[{ "id": "notes", "name": "Notes", "aumid": "<AppID from Get-StartApps>" }]` replaces the list — also from ⚙ → Shortcuts (up to 8, picked from your Start menu) |
 | `background` | `frosted` | `frosted` (your Windows wallpaper behind glass panels) or `solid` — also from ⚙ → Look |
 | `displaySize` | widest 2:1 screen | e.g. `"1920x720"` to pick the hub monitor by resolution |
 | `calendarDays` | 3 | today + N-1 days |
@@ -55,7 +55,7 @@ Optional:
 - `bin/hook.js` — Claude Code hook → `/hook` (silent, ≤0.5 s, always exit 0). Each session shows its latest step ("Edited server.js"); shell commands appear only by their description, never the command text.
 - `bin/statusline.js` — status line → `/statusline` for 5-hour / weekly limit %. Without it (e.g. desktop-app only) the hub shows token totals from `~/.claude/projects` logs.
 
-Calendar: a day timeline under the clock shows today's meetings (earlier ones faded, a red line for now). Tap any block or event for its details (time, location, organiser, description) and a **Join meeting** button for Teams / Meet / Zoom links. Teams links open straight in the Teams app.
+Calendar: a day ribbon across the top shows today's meetings (earlier ones faded, a red line for now). Below it, today and the coming days sit in two columns you can swipe. Tap any block or event for its details (time, location, organiser, description) and a **Join meeting** button for Teams / Meet / Zoom links. Teams links open straight in the Teams app.
 
 Burn-in: the layout drifts a few pixels around a small ring every 3 minutes (always on).
 

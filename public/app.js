@@ -163,8 +163,8 @@
         pic = document.createElement('img'); pic.alt = ''; pic.src = `/icons/${a.id}.png`;
         pic.onerror = () => pic.replaceWith(ph);
       }
-      const label = document.createElement('span'); label.className = 'mq'; label.textContent = a.name;
-      b.append(pic, label);
+      b.setAttribute('aria-label', a.name);
+      b.append(pic);
       b.addEventListener('pointerdown', () => b.classList.add('pressed'));
       ['pointerup', 'pointerleave', 'pointercancel'].forEach(e => b.addEventListener(e, () => b.classList.remove('pressed')));
       b.addEventListener('click', () => fetch('/open/' + a.id, { method: 'POST' }).catch(() => {}));
@@ -187,7 +187,6 @@
     const list = S.sessions || [];
     const waiting = list.filter(s => s.state === 'waiting').length;
     $('claude').classList.toggle('alert', waiting > 0);
-    $('waitBadge').textContent = waiting === 1 ? '1 waiting' : `${waiting} waiting`;
     if (S.chime && waiting > lastWaiting) chime();
     lastWaiting = waiting;
 
@@ -205,7 +204,24 @@
       : '<li class="empty">No active Claude sessions</li>');
 
     $('usage').innerHTML = renderUsage(S.usage || {});
+    renderNeeds();
   }
+
+  // ---- a waiting session takes over ----
+  const dismissed = new Set();
+  let shownWait = '';
+  function renderNeeds() {
+    const w = view.waitingToShow(S.sessions || [], dismissed);
+    $('needs').hidden = !w;
+    $('claude').style.visibility = $('cal').style.visibility = w ? 'hidden' : '';
+    if (!w) return;
+    const s = w.session, waited = now() - s.since;
+    shownWait = `${s.id}:${s.since}`;
+    $('needsWhat').textContent = `${s.project}: ${s.message || 'waiting for you'}`;
+    $('needsSince').textContent = `${waited < 60000 ? 'Just now' : `Waiting ${dur(waited)}`}. Answer it on your computer.` +
+      (w.others ? ` ${w.others} more waiting.` : '');
+  }
+  $('needsDismiss').addEventListener('click', () => { dismissed.add(shownWait); renderNeeds(); });
 
   // One row per limit: usage (% when live, tokens otherwise) and where we are in the window until it resets.
   const WINDOW = { fiveHour: 5 * 3600000, weekly: 7 * 86400000 };
@@ -213,92 +229,93 @@
   function resetText(r) {
     const left = r.at - now();
     const when = left < 86400000 ? hhmm(new Date(r.at)) : new Date(r.at).toLocaleDateString([], { weekday: 'short' }) + ' ' + hhmm(new Date(r.at));
-    return `resets <b>${when}</b> · in ${dur(left)}${TAG[r.source] ? ` <i>${TAG[r.source]}</i>` : ''}`;
+    return `Resets <b>${when}</b><br>in ${dur(left)}${TAG[r.source] ? ` <i>${TAG[r.source]}</i>` : ''}`;
   }
+  // The big number is the share used when live, or the tokens counted otherwise.
   function usageRow(label, key, u) {
     const lim = u.limits && u.limits[key];
     const r = u.resets && u.resets[key];
-    let head;
-    if (lim) {
-      const pct = Math.max(0, Math.min(100, lim.pct));
-      const cls = pct >= 85 ? 'high' : pct >= 60 ? 'mid' : '';
-      head = `<div class="track ${cls}"><div class="val" style="width:${pct}%"></div></div><span class="pct ${cls}">${Math.round(pct)}%</span>`;
-    } else {
-      head = `<span class="tok"><b>${u.logs ? tokens(u.logs[key].tokens) : '—'}</b> tokens</span>`;
-    }
-    let time;
+    const pct = lim ? Math.max(0, Math.min(100, lim.pct)) : 0;
+    const cls = pct >= 85 ? 'high' : pct >= 60 ? 'mid' : '';
+    const num = lim ? `${Math.round(pct)}%` : u.logs ? tokens(u.logs[key].tokens) : '—';
+    let elapsed = '';
     if (r) {
       const start = r.start || r.at - WINDOW[key];
       const frac = Math.max(0, Math.min(1, (now() - start) / (r.at - start)));
-      const ticks = key === 'weekly' ? Array.from({ length: 6 }, (_, i) => `<span class="tick" style="left:${((i + 1) / 7) * 100}%"></span>`).join('') : '';
-      time = `<div class="tl"><div class="tl-track">${ticks}<div class="tl-fill" style="width:${frac * 100}%"></div><span class="tl-now" style="left:${frac * 100}%"></span></div><span class="tl-txt">${resetText(r)}</span></div>`;
-    } else {
-      const msg = lim ? 'No open window · starts with your next message'
-        : u.liveError ? `Live usage paused: ${esc(u.liveError)}`
-        : 'Waiting for usage from Anthropic…';
-      time = `<div class="tl"><span class="tl-txt muted">${msg}</span></div>`;
+      elapsed = `<span class="elapsed" style="left:${frac * 100}%"></span>`;
     }
-    return `<div class="u"><span class="k">${label}</span><div class="u-main"><div class="u-head">${head}</div>${time}</div></div>`;
+    const when = r ? resetText(r)
+      : lim ? 'Starts with your next message'
+      : u.liveError ? `Live usage paused: ${esc(u.liveError)}`
+      : 'Waiting for Anthropic…';
+    return `<div class="u"><div class="u-head"><span class="num ${cls}">${num}</span><span class="k">${label}${lim ? '' : ' tokens'}</span></div>
+      <div class="track ${cls}"><div class="val" style="width:${pct}%"></div>${elapsed}</div><div class="when">${when}</div></div>`;
   }
   function renderUsage(u) {
-    return usageRow('5 hr', 'fiveHour', u) + usageRow('Week', 'weekly', u);
+    return usageRow('5 hr', 'fiveHour', u) + usageRow('week', 'weekly', u);
   }
 
   // ---- calendar ----
+  const longDay = d => d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'short' });
   function renderCalendar() {
     const d = new Date(now());
     $('clock').textContent = hhmm(d);
-    $('date').textContent = d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'short' });
+    $('date').textContent = longDay(d);
     const cal = S.calendar || {};
     const evs = (cal.events || []).map(e => ({ ...e, start: new Date(e.start), end: new Date(e.end) }))
       .filter(e => e.end > d);
     const timed = evs.filter(e => !e.allDay);
     const current = timed.find(e => e.start <= d);
     const next = timed.find(e => e.start > d);
+
+    // Headline: the meeting you're in, or the next one.
     const hero = $('hero');
     hero.dataset.id = (current || next || {}).id || '';
     if (current) {
-      hero.className = 'hero now';
-      setHTML(hero, `<div class="when">Now · ends in ${dur(current.end - d)}</div><div class="what mq">${esc(current.title)}</div>` +
-        (next ? `<div class="sub mq">Next: ${hhmm(next.start)} ${esc(next.title)}</div>` : (current.location ? `<div class="sub mq">${esc(current.location)}</div>` : '')));
+      hero.className = 'status now';
+      setHTML(hero, `<b>${dur(current.end - d)} left</b> · ${esc(current.title)}` +
+        (next ? `<span>then ${esc(next.title)} at ${hhmm(next.start)}</span>` : ''));
     } else if (next) {
-      hero.className = 'hero';
-      setHTML(hero, `<div class="when">Next · in ${dur(next.start - d)}</div><div class="what mq">${esc(next.title)}</div>` +
-        `<div class="sub mq">${hhmm(next.start)}–${hhmm(next.end)}${next.location ? ' · ' + esc(next.location) : ''}</div>`);
+      const soon = next.start - d < 86400000;
+      hero.className = 'status';
+      setHTML(hero, `<b>${soon ? `In ${dur(next.start - d)}` : longDay(next.start)}</b> · ${esc(next.title)}` +
+        `<span>${hhmm(next.start)}–${hhmm(next.end)}${next.location ? ', ' + esc(next.location) : ''}</span>`);
     } else {
-      hero.className = 'hero none';
+      hero.className = 'status none';
       setHTML(hero, cal.fetchedAt ? 'Nothing else coming up' : 'Calendar not loaded yet');
     }
 
+    // "then …" is shown only when it fits whole; the agenda lists it anyway.
+    hero.classList.remove('tight');
+    if (hero.scrollWidth > hero.clientWidth) hero.classList.add('tight');
+
     const multi = (cal.calendars || []).length > 1;
-    const shown = new Set([current, next].filter(Boolean));
-    const today = dayKey(d);
+    const row = e => {
+      const dot = multi ? `<i class="cdot" style="background:${esc(e.color)}"></i>` : '';
+      return `<div class="ev${e.allDay ? ' allday' : ''}" data-id="${esc(e.id)}"><span class="t">${e.allDay ? 'All day' : hhmm(e.start)}</span><span class="n">${dot}${esc(e.title)}</span></div>`;
+    };
+    const { today, later } = view.agendaColumns(evs, d, current);
+    setHTML($('agToday'), '<div class="day-name">Today</div>' + (today.map(row).join('') || '<div class="nothing">Nothing more today</div>'));
     const tomorrow = dayKey(new Date(d.getTime() + 86400000));
     let html = '', lastDay = null;
-    for (const e of evs) {
-      if (shown.has(e)) continue;
-      const k = dayKey(e.allDay ? new Date(Math.max(e.start, d)) : e.start);
-      if (k !== lastDay) {
-        lastDay = k;
-        const label = k === today ? 'Today' : k === tomorrow ? 'Tomorrow' : e.start.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'short' });
-        html += `<div class="day">${label}</div>`;
-      }
-      const dot = multi ? `<i class="cdot" style="background:${esc(e.color)}"></i>` : '';
-      html += e.allDay
-        ? `<div class="ev allday" data-id="${esc(e.id)}"><span class="t">ALL DAY</span><span class="n mq">${dot}${esc(e.title)}</span></div>`
-        : `<div class="ev" data-id="${esc(e.id)}"><span class="t">${hhmm(e.start)}</span><span class="n mq">${dot}${esc(e.title)}</span></div>`;
+    for (const e of later) {
+      const k = dayKey(e.start);
+      if (k !== lastDay) { lastDay = k; html += `<div class="day-name">${k === tomorrow ? 'Tomorrow' : longDay(e.start)}</div>`; }
+      html += row(e);
     }
-    setHTML($('agenda'), html);
+    setHTML($('agLater'), html || '<div class="day-name">Later</div><div class="nothing">Nothing yet</div>');
     renderTimeline(cal, d);
     $('calErr').textContent = cal.error || '';
   }
 
   // A swiped list goes back to what's next after a minute, so the dashboard doesn't stay scrolled away.
-  let agendaHome;
-  $('agenda').addEventListener('scroll', () => {
-    clearTimeout(agendaHome);
-    agendaHome = setTimeout(() => $('agenda').scrollTo({ top: 0, behavior: 'smooth' }), 60000);
-  }, { passive: true });
+  document.querySelectorAll('.agcol').forEach(col => {
+    let home;
+    col.addEventListener('scroll', () => {
+      clearTimeout(home);
+      home = setTimeout(() => col.scrollTo({ top: 0, behavior: 'smooth' }), 60000);
+    }, { passive: true });
+  });
 
   // ---- chime ----
   let actx;
@@ -459,34 +476,27 @@
     for (const e of evs) { from = Math.min(from, Math.floor(Math.max(0, hourOf(e.start)))); to = Math.max(to, Math.ceil(Math.min(24, hourOf(e.end)))); }
     const nowH = hourOf(d);
     const pct = h => `${((Math.max(from, Math.min(to, h)) - from) / (to - from)) * 100}%`;
-    // Overlapping meetings go into separate lanes (up to 3).
-    const lanes = [];
-    for (const e of evs) {
-      let i = lanes.findIndex(end => end <= e.start);
-      if (i < 0) i = lanes.length < 3 ? lanes.length : lanes.reduce((best, end, j) => (end < lanes[best] ? j : best), 0);
-      lanes[i] = e.end; e.lane = i;
-    }
-    const n = Math.max(1, lanes.length);
-    const step = to - from > 12 ? 3 : 2;
+    const n = Math.max(2, view.lanes(evs)); // two rows even on a quiet day, so blocks keep one size
+    const step = to - from > 14 ? 2 : 1;
     const hours = [];
     for (let h = from; h <= to; h += step) hours.push(h);
     if (hours[hours.length - 1] !== to) hours.push(to);
-    const key = JSON.stringify([today, from, to, Math.floor(nowH * 60), evs.map(e => [e.id, +e.start, +e.end, e.color])]);
+    const key = JSON.stringify([today, from, to, Math.floor(nowH * 60), evs.map(e => [e.id, +e.start, +e.end, e.color, e.title])]);
     if (key === lastTimeline) return;
     lastTimeline = key;
     const blocks = evs.map(e => {
       const state = e.end <= d ? 'done' : e.start <= d ? 'cur' : '';
-      const top = (e.lane / n) * 100, h = 100 / n;
-      return `<div class="blk ${state}" data-id="${esc(e.id)}" style="left:${pct(hourOf(e.start))};width:calc(${pct(hourOf(e.end))} - ${pct(hourOf(e.start))});top:calc(${top}% + 2px);height:calc(${h}% - 4px);${e.color ? `background:${esc(e.color)}` : ''}"></div>`;
+      const left = pct(hourOf(e.start)), width = `calc(${pct(hourOf(e.end))} - ${left} - 3px)`;
+      const colour = e.color && state !== 'cur' ? `--c:${esc(e.color)};` : '';
+      return `<div class="blk ${state}" data-id="${esc(e.id)}" style="${colour}left:${left};width:${width};top:${(e.lane / n) * 100}%;height:calc(${100 / n}% - 3px)"><b>${esc(e.title)}</b><small>${hhmm(e.start)}–${hhmm(e.end)}</small></div>`;
     }).join('');
-    $('timeline').innerHTML = `
-      <div class="wrap"><div class="track"><div class="past" style="width:${pct(nowH)}"></div>${blocks}</div>
-        ${nowH >= from && nowH <= to ? `<div class="now" style="left:${pct(nowH)}"></div>` : ''}</div>
-      <div class="hours">${hours.map(h => `<span style="left:${pct(h)}">${h}</span>`).join('')}</div>`;
+    $('timeline').innerHTML = hours.map((h, i) => `<div class="grid" style="left:${pct(h)}"></div><span class="hour${i === 0 ? ' first' : i === hours.length - 1 ? ' last' : ''}" style="left:${pct(h)}">${h}</span>`).join('') +
+      `<div class="lanes${n > 2 ? ' three' : ''}">${blocks}</div>` +
+      (nowH >= from && nowH <= to ? `<div class="now" style="left:${pct(nowH)}"></div>` : '');
   }
 
   // ---- event details ----
-  $('cal').addEventListener('click', e => {
+  document.querySelector('.hub').addEventListener('click', e => {
     const el = e.target.closest('[data-id]');
     if (el && el.dataset.id) showEvent(el.dataset.id);
   });

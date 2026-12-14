@@ -9,6 +9,11 @@
 <body>
 <div class="wall" id="wall"></div>
 <main class="hub">
+  <section class="col day" id="day">
+    <header class="dayhead"><span class="date" id="date"></span><div class="status" id="hero"></div><span class="clock" id="clock"></span></header>
+    <div class="daytl" id="timeline"></div>
+  </section>
+
   <section class="col music" id="music">
     <div class="np">
       <div class="art" id="art"><span class="art-ph">♪</span></div>
@@ -16,10 +21,10 @@
         <div class="label" id="app">Music</div>
         <div class="title mq" id="title">Nothing playing</div>
         <div class="artist mq" id="artist"></div>
-        <div class="progress"><div class="bar"><div class="fill" id="fill"></div></div>
-          <div class="times"><span id="pos">0:00</span><span id="end">0:00</span></div></div>
       </div>
     </div>
+    <div class="progress"><div class="bar"><div class="fill" id="fill"></div></div>
+      <div class="times"><span id="pos">0:00</span><span id="end">0:00</span></div></div>
     <div class="vol" id="vol">
       <button class="volmute" data-cmd="mute" id="volMute" aria-label="Mute">
         <svg viewBox="0 0 24 24" class="i-on"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -41,22 +46,26 @@
   </section>
 
   <section class="col claude" id="claude">
-    <header><span class="label">Claude</span><span class="badge" id="waitBadge"></span></header>
     <ul class="sessions" id="sessions"></ul>
     <div class="usage" id="usage"></div>
   </section>
 
-  <nav class="col apps" id="apps" aria-label="Apps"></nav>
-
   <section class="col cal" id="cal">
-    <header><span class="label" id="date"></span><span class="clock" id="clock"></span></header>
-    <div class="daytl" id="timeline"></div>
-    <div class="hero" id="hero"></div>
-    <div class="agenda" id="agenda"></div>
-    <footer class="calfoot"><div class="err" id="calErr"></div>
-      <button class="gear" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.3 7.3 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.3 7.3 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.3 7.3 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.3 7.3 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
-    </footer>
+    <div class="agenda" id="agenda"><div class="agcol" id="agToday"></div><div class="agcol" id="agLater"></div></div>
+    <div class="err" id="calErr"></div>
   </section>
+
+  <section class="needs" id="needs" role="alert" hidden>
+    <h1>Claude needs you</h1>
+    <p id="needsWhat"></p>
+    <p class="small" id="needsSince"></p>
+    <button id="needsDismiss">Dismiss</button>
+  </section>
+
+  <aside class="col dock">
+    <nav class="apps" id="apps" aria-label="Apps"></nav>
+    <button class="gear" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.3 7.3 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.3 7.3 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.3 7.3 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.3 7.3 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
+  </aside>
 </main>
 <div class="sheet" id="settings">
   <div class="card big">
@@ -89,6 +98,7 @@
 </div>
 <div class="sheet" id="evSheet"><div class="card evcard" id="evCard"></div></div>
 <div class="offline" id="offline">Reconnecting to hub…</div>
+<script src="view.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
