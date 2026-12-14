@@ -9,7 +9,7 @@
   // ---- stray-touch guards ----
   ['contextmenu', 'gesturestart', 'dragstart', 'selectstart'].forEach(e => document.addEventListener(e, ev => ev.preventDefault()));
   // A finger drag does nothing, except on the lists that scroll.
-  document.addEventListener('touchmove', e => { if (!e.target.closest('.agenda, .desc, .applist')) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', e => { if (!e.target.closest('.daytl, .agenda, .desc, .applist')) e.preventDefault(); }, { passive: false });
   document.addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
 
   // ---- formatting ----
@@ -464,6 +464,24 @@
 
   // ---- wiring ----
   // ---- day timeline: today's meetings as blocks on an hour scale, with a "now" line ----
+  // The whole day is one strip, swiped sideways. It keeps "now" near the left edge; after you move it, it returns in a minute.
+  const HOUR_PX = 220;
+  const timeline = $('timeline');
+  const nowLeft = () => { const d = new Date(now()); return (d.getHours() + d.getMinutes() / 60) * HOUR_PX - timeline.clientWidth / 4; };
+  let browsing = null;
+  const holdTimeline = () => {
+    clearTimeout(browsing);
+    browsing = setTimeout(() => { browsing = null; timeline.scrollTo({ left: nowLeft(), behavior: 'smooth' }); }, 60000);
+  };
+  ['pointerdown', 'touchstart'].forEach(e => timeline.addEventListener(e, holdTimeline, { passive: true }));
+  timeline.addEventListener('scroll', () => { if (browsing) holdTimeline(); }, { passive: true });
+  timeline.addEventListener('wheel', e => { // a mouse wheel moves it sideways too
+    if (e.ctrlKey) return;
+    e.preventDefault();
+    holdTimeline();
+    timeline.scrollLeft += Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+  }, { passive: false });
+
   let lastTimeline = '';
   function renderTimeline(cal, d) {
     const today = dayKey(d);
@@ -471,17 +489,11 @@
       .filter(e => dayKey(e.start) === today || (e.start < d && e.end > d));
     const day0 = new Date(d); day0.setHours(0, 0, 0, 0);
     const hourOf = t => (t - day0) / 3600000;
-    // 8:00–19:00, widened to fit anything earlier or later today
-    let from = 8, to = 19;
-    for (const e of evs) { from = Math.min(from, Math.floor(Math.max(0, hourOf(e.start)))); to = Math.max(to, Math.ceil(Math.min(24, hourOf(e.end)))); }
     const nowH = hourOf(d);
-    const pct = h => `${((Math.max(from, Math.min(to, h)) - from) / (to - from)) * 100}%`;
+    const pct = h => `${(Math.max(0, Math.min(24, h)) / 24) * 100}%`;
     const n = Math.max(2, view.lanes(evs)); // two rows even on a quiet day, so blocks keep one size
-    const step = to - from > 14 ? 2 : 1;
-    const hours = [];
-    for (let h = from; h <= to; h += step) hours.push(h);
-    if (hours[hours.length - 1] !== to) hours.push(to);
-    const key = JSON.stringify([today, from, to, Math.floor(nowH * 60), evs.map(e => [e.id, +e.start, +e.end, e.color, e.title])]);
+    const hours = Array.from({ length: 25 }, (_, h) => h);
+    const key = JSON.stringify([today, Math.floor(nowH * 60), evs.map(e => [e.id, +e.start, +e.end, e.color, e.title])]);
     if (key === lastTimeline) return;
     lastTimeline = key;
     const blocks = evs.map(e => {
@@ -490,9 +502,12 @@
       const colour = e.color && state !== 'cur' ? `--c:${esc(e.color)};` : '';
       return `<div class="blk ${state}" data-id="${esc(e.id)}" style="${colour}left:${left};width:${width};top:${(e.lane / n) * 100}%;height:calc(${100 / n}% - 3px)"><b>${esc(e.title)}</b><small>${hhmm(e.start)}–${hhmm(e.end)}</small></div>`;
     }).join('');
-    $('timeline').innerHTML = hours.map((h, i) => `<div class="grid" style="left:${pct(h)}"></div><span class="hour${i === 0 ? ' first' : i === hours.length - 1 ? ' last' : ''}" style="left:${pct(h)}">${h}</span>`).join('') +
+    const strip = timeline.firstElementChild;
+    strip.style.width = `${24 * HOUR_PX}px`;
+    strip.innerHTML = hours.map((h, i) => `<div class="grid" style="left:${pct(h)}"></div><span class="hour${i === 0 ? ' first' : i === hours.length - 1 ? ' last' : ''}" style="left:${pct(h)}">${h}</span>`).join('') +
       `<div class="lanes${n > 2 ? ' three' : ''}">${blocks}</div>` +
-      (nowH >= from && nowH <= to ? `<div class="now" style="left:${pct(nowH)}"></div>` : '');
+      `<div class="now" style="left:${pct(nowH)}"></div>`;
+    if (!browsing) timeline.scrollLeft = nowLeft();
   }
 
   // ---- event details ----

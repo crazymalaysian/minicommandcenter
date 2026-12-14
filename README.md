@@ -55,7 +55,7 @@ Optional:
 - `bin/hook.js` — Claude Code hook → `/hook` (silent, ≤0.5 s, always exit 0). Each session shows its latest step ("Edited server.js"); shell commands appear only by their description, never the command text.
 - `bin/statusline.js` — status line → `/statusline` for 5-hour / weekly limit %. Without it (e.g. desktop-app only) the hub shows token totals from `~/.claude/projects` logs.
 
-Calendar: a day ribbon across the top shows today's meetings (earlier ones faded, a red line for now). Below it, today and the coming days sit in two columns you can swipe. Tap any block or event for its details (time, location, organiser, description) and a **Join meeting** button for Teams / Meet / Zoom links. Teams links open straight in the Teams app.
+Calendar: a day ribbon across the top (swipe it sideways) shows today's meetings (earlier ones faded, a red line for now). Below it, today and the coming days sit in two columns you can swipe. Tap any block or event for its details (time, location, organiser, description) and a **Join meeting** button for Teams / Meet / Zoom links. Teams links open straight in the Teams app.
 
 Burn-in: the layout drifts a few pixels around a small ring every 3 minutes (always on).
 
