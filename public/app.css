@@ -216,17 +216,19 @@ button, input, select, textarea { font-family: inherit; }
 .hero .what { font-size: 28px; font-weight: 650; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hero .sub { font-size: 17px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hero.none { background: var(--row); color: var(--muted); font-size: 20px; }
-.agenda { overflow: hidden; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
+/* The list takes all the height that's left and scrolls by swiping; the right padding keeps titles clear of the gear. */
+.agenda { overflow: hidden auto; scrollbar-width: none; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 2px; padding-right: 22px; }
+.agenda > * { flex: none; }
 .day { font-size: 14px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); font-weight: 700; margin: 8px 0 2px; }
 .ev { display: grid; grid-template-columns: 78px 1fr; gap: 12px; font-size: 19px; padding: 4px 0; }
 .ev .t { color: var(--muted); font-variant-numeric: tabular-nums; }
 .ev .n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ev.allday .t { color: var(--accent); font-size: 14px; font-weight: 700; letter-spacing: .06em; padding-top: 3px; }
 .err { font-size: 13px; color: var(--hot); min-height: 0; }
-.calfoot { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 6px -14px -14px 0; }
-.calfoot .gear { position: static; flex: none; }
+.calfoot { margin: 0 0 -14px; } /* only as tall as the error line, when there is one */
+.calfoot .gear { top: auto; right: 2px; bottom: 2px; width: 48px; height: 48px; }
 .hero, .ev { cursor: pointer; border-radius: 12px; transition: background .15s; }
-.ev { margin: 0 -8px; padding: 4px 8px; }
+.ev { margin: 0 -8px; padding: 3px 8px; }
 .hero:active { filter: brightness(.95); }
 .ev:active { background: var(--row); }
 

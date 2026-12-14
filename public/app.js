@@ -292,6 +292,13 @@
     $('calErr').textContent = cal.error || '';
   }
 
+  // A swiped list goes back to what's next after a minute, so the dashboard doesn't stay scrolled away.
+  let agendaHome;
+  $('agenda').addEventListener('scroll', () => {
+    clearTimeout(agendaHome);
+    agendaHome = setTimeout(() => $('agenda').scrollTo({ top: 0, behavior: 'smooth' }), 60000);
+  }, { passive: true });
+
   // ---- chime ----
   let actx;
   function chime() {
