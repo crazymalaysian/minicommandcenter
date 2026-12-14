@@ -42,6 +42,7 @@ Optional:
 | `font` | `Segoe UI` | one of the 20 fonts in `src/settings.js` — also from the ⚙ button |
 | `apps` | WhatsApp, Claude, Teams, Spotify, Chrome, Files, Calculator | shortcuts: `[{ "id": "notes", "name": "Notes", "aumid": "<AppID from Get-StartApps>" }]` replaces the list — also from ⚙ → Shortcuts (up to 8, picked from your Start menu) |
 | `background` | `frosted` | `frosted` (your Windows wallpaper behind glass panels) or `solid` — also from ⚙ → Look |
+| `calendarColors` | none | colour per calendar name, e.g. `{ "Outlook": "#ff6b6b" }`, overriding the calendar's own — picked from ⚙ → Calendars |
 | `displaySize` | widest 2:1 screen | e.g. `"1920x720"` to pick the hub monitor by resolution |
 | `calendarDays` | 3 | today + N-1 days |
 | `calendarRefreshMinutes` | 5 | |

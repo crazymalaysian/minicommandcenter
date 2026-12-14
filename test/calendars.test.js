@@ -41,3 +41,8 @@ test('cachedEvents parses again only when a feed, the day or the settings change
   const next = get(feed(ics('B')), at(3, 1), 3);
   assert.notStrictEqual(get(feed(ics('B')), at(3, 1), 5), next); // calendarDays changed
 });
+
+test('a colour picked on the hub wins over the calendar\'s own', () => {
+  const list = calendarList({ icsUrl: 'https://a/x.ics', calendars: [{ name: 'G', url: 'https://g', color: '#f00' }], calendarColors: { Outlook: '#ff6b6b', G: '#4cc9f0' } });
+  assert.deepStrictEqual(list.map(c => c.color), ['#ff6b6b', '#4cc9f0']);
+});

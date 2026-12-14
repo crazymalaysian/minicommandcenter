@@ -274,7 +274,7 @@ button, input, select, textarea { font-family: inherit; }
 .sheet .row.top { align-items: start; }
 .sheet .row.top .label { padding-top: 18px; }
 .fontgrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
-.fontgrid .opt { min-height: 56px; font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fontgrid .opt { min-height: 56px; font-size: 19px; line-height: 1.15; }
 .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; min-height: 64px; }
 .chip { min-height: 64px; border: 2px solid var(--accent); border-radius: 14px; background: var(--hero); color: var(--text); font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 12px; padding: 0 14px; cursor: pointer; text-align: left; }
 .chip img, .chip .ph { width: 36px; height: 36px; flex: none; object-fit: contain; }
@@ -285,9 +285,17 @@ button, input, select, textarea { font-family: inherit; }
 .applist .opt { min-height: 60px; font-size: 18px; text-align: left; padding: 0 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .applist .opt:disabled { opacity: .4; }
 .applist .note { grid-column: 1 / -1; color: var(--muted); font-size: 19px; padding: 12px 4px; }
-.sheet .row { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 16px; }
+.sheet .row { display: grid; grid-template-columns: 170px minmax(0, 1fr); align-items: center; gap: 16px; }
 .sheet .opts { display: flex; gap: 12px; }
 .opt { flex: 1; min-height: 64px; border: 2px solid var(--line); border-radius: 14px; background: var(--row); color: var(--text); font-size: 20px; font-weight: 600; cursor: pointer; padding: 0 10px; }
 .opt.on { border-color: var(--accent); background: var(--hero); color: var(--accent); }
 .opt:active { transform: scale(.97); }
+#pane-calendars { min-height: 0; overflow-y: auto; }
+.calrow { display: grid; grid-template-columns: 260px minmax(0, 1fr); align-items: center; gap: 16px; padding: 10px 4px; }
+.calname { font-size: 20px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.swatches { display: flex; flex-wrap: wrap; gap: 14px; }
+.swatch { width: 64px; height: 64px; border: 0; border-radius: 50%; cursor: pointer; }
+.swatch.on { outline: 4px solid var(--text); outline-offset: 3px; }
+.swatch:active { transform: scale(.95); }
+.calnone { color: var(--muted); font-size: 20px; }
 .sheet .done { align-self: flex-end; min-height: 64px; min-width: 180px; border: 0; border-radius: 14px; background: var(--text); color: var(--bg); font-size: 20px; font-weight: 700; cursor: pointer; }

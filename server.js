@@ -7,7 +7,7 @@ const { fromStatusLine, fromLogs, nextReset, D7 } = require('./src/usage');
 const { calendarList, fetchIcs, cachedEvents } = require('./src/calendars');
 const { createMedia } = require('./src/media');
 const { fetchUsage } = require('./src/anthropicUsage');
-const { readSettings, validate: validateSettings, FONTS } = require('./src/settings');
+const { readSettings, validate: validateSettings, FONTS, CALENDAR_COLORS } = require('./src/settings');
 const { appList, cleanStartApps, buildApps, MAX_APPS } = require('./src/apps');
 
 const ROOT = __dirname;
@@ -123,6 +123,7 @@ function snapshot() {
     chime: !!config.chime,
     settings: readSettings(config),
     fonts: FONTS,
+    calendarSwatches: CALENDAR_COLORS,
     wallpaper: wallpaperVersion(), // changes when Windows changes the wallpaper, so the page reloads it
     maxApps: MAX_APPS,
     media: media.get(),
@@ -286,12 +287,19 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/settings') {
       let body; try { body = JSON.parse(await readBody(req)); } catch { body = null; }
       const next = validateSettings(body);
-      if (!next) { res.writeHead(400); return res.end('bad settings'); }
+      const names = calendarList(config).map(c => c.name);
+      const unknown = next && Object.keys(next.calendarColors || {}).some(n => !names.includes(n));
+      if (!next || unknown) { res.writeHead(400); return res.end('bad settings'); }
       // Merge into a fresh read of the file so every other key (calendar links etc.) is kept.
       const onDisk = readConfig() || {};
+      if (next.calendarColors) next.calendarColors = { ...onDisk.calendarColors, ...next.calendarColors };
       Object.assign(onDisk, next);
       fs.writeFileSync(CONFIG_PATH, JSON.stringify(onDisk, null, 2) + '\n');
       Object.assign(config, next);
+      if (next.calendarColors && state.calendar.calendars) { // recolour what's already loaded
+        state.calendar = { ...state.calendar, calendars: calendarList(config).map(({ name, color }) => ({ name, color })) };
+        recomputeCalendar();
+      }
       res.end('ok');
       return broadcast();
     }

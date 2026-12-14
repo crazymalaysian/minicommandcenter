@@ -18,3 +18,10 @@ test('validate accepts known values only', () => {
   assert.strictEqual(validate({}), null);
   assert.strictEqual(validate(null), null);
 });
+
+test('calendar colours must come from the swatches', () => {
+  assert.deepStrictEqual(validate({ calendarColors: { Outlook: '#ff6b6b' } }), { calendarColors: { Outlook: '#ff6b6b' } });
+  for (const bad of [{ Outlook: 'red' }, { Outlook: '#123456' }, {}, [], 'x', null]) {
+    assert.strictEqual(validate({ calendarColors: bad }), null);
+  }
+});

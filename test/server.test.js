@@ -93,6 +93,37 @@ test('changing a setting does not reload the calendars', async t => {
   assert.strictEqual(after.calendar.fetchedAt, before.calendar.fetchedAt, 'calendar was re-fetched after a settings change');
 });
 
+test('a picked calendar colour is saved and shown without reloading the feed', async t => {
+  const fs = require('node:fs');
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'hub-col-'));
+  const ics = path.join(dir, 'cal.ics');
+  const stamp = new Date(Date.now() + 86400000).toISOString().slice(0, 10).replace(/-/g, '');
+  fs.writeFileSync(ics, `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:a1\r\nDTSTAMP:${stamp}T000000Z\r\nDTSTART:${stamp}T100000Z\r\nDTEND:${stamp}T110000Z\r\nSUMMARY:Standup\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`);
+  const cfgPath = path.join(dir, 'config.json');
+  fs.writeFileSync(cfgPath, JSON.stringify({ calendars: [{ name: 'Work', url: ics }], calendarColors: { Old: '#ffb547' } }));
+  const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env: { ...env, HUB_CONFIG: cfgPath } });
+  t.after(() => srv.kill());
+  await new Promise(r => srv.stdout.once('data', r));
+  const post = body => new Promise((resolve, reject) => {
+    const req = http.request({ host: '127.0.0.1', port: PORT, path: '/settings', method: 'POST' }, res => { res.resume(); res.on('end', () => resolve(res.statusCode)); });
+    req.on('error', reject); req.end(JSON.stringify(body));
+  });
+  let before;
+  for (let i = 0; i < 20; i++) { before = await firstEvent(); if (before.calendar.events.length) break; await new Promise(r => setTimeout(r, 100)); }
+  assert.ok(before.calendarSwatches.includes('#ff6b6b'));
+
+  assert.strictEqual(await post({ calendarColors: { Nope: '#ff6b6b' } }), 400);
+  assert.strictEqual(await post({ calendarColors: { Work: '#ff6b6b' } }), 200);
+  const after = await firstEvent();
+  assert.strictEqual(after.calendar.events[0].color, '#ff6b6b');
+  assert.deepStrictEqual(after.calendar.calendars, [{ name: 'Work', color: '#ff6b6b' }]);
+  const saved = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+  assert.deepStrictEqual(saved.calendarColors, { Old: '#ffb547', Work: '#ff6b6b' });
+  assert.strictEqual(saved.calendars[0].url, ics);
+  await new Promise(r => setTimeout(r, 3000)); // config file watcher polls every 2 s
+  assert.strictEqual((await firstEvent()).calendar.fetchedAt, before.calendar.fetchedAt, 'calendar was re-fetched after a colour change');
+});
+
 test('hook + statusline flow into the event stream', async t => {
   const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env });
   t.after(() => srv.kill());

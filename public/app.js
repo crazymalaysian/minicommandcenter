@@ -9,7 +9,7 @@
   // ---- stray-touch guards ----
   ['contextmenu', 'gesturestart', 'dragstart', 'selectstart'].forEach(e => document.addEventListener(e, ev => ev.preventDefault()));
   // A finger drag does nothing, except on the lists that scroll.
-  document.addEventListener('touchmove', e => { if (!e.target.closest('.daytl, .agenda, .desc, .applist')) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', e => { if (!e.target.closest('.daytl, .agenda, .desc, .applist, #pane-calendars')) e.preventDefault(); }, { passive: false });
   document.addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
 
   // ---- formatting ----
@@ -391,11 +391,39 @@
     applySettings(S.settings);
   }
 
-  // Tabs: Look / Shortcuts
+  // One row of colour swatches per calendar. The tapped one is marked at once; the hub's next update confirms it.
+  let lastCals = '';
+  function renderCalendarColors() {
+    const cals = (S.calendar && S.calendar.calendars) || [];
+    const swatches = S.calendarSwatches || [];
+    const key = JSON.stringify([cals, swatches]);
+    if (key === lastCals) return;
+    lastCals = key;
+    const el = (tag, className, text) => Object.assign(document.createElement(tag), { className, textContent: text || '' });
+    $('pane-calendars').replaceChildren(...cals.map(cal => {
+      const row = el('div', 'calrow'), picks = el('div', 'swatches');
+      picks.append(...swatches.map((colour, i) => {
+        const b = el('button', colour === cal.color ? 'swatch on' : 'swatch');
+        b.style.background = colour;
+        b.setAttribute('aria-label', `${cal.name} colour ${i + 1}`);
+        b.addEventListener('click', () => {
+          picks.querySelectorAll('.swatch').forEach(x => x.classList.toggle('on', x === b));
+          fetch('/settings', { method: 'POST', body: JSON.stringify({ calendarColors: { [cal.name]: colour } }) }).catch(() => {});
+        });
+        return b;
+      }));
+      row.append(el('span', 'calname', cal.name), picks);
+      return row;
+    }));
+    if (!cals.length) $('pane-calendars').append(el('p', 'calnone', 'Add a calendar to config.json, then pick its colour here.'));
+  }
+
+  // Tabs: Look / Shortcuts / Calendars
   document.querySelectorAll('#tabs .tab').forEach(t => t.addEventListener('click', () => {
     document.querySelectorAll('#tabs .tab').forEach(x => x.classList.toggle('on', x === t));
     $('pane-look').hidden = t.dataset.tab !== 'look';
     $('pane-shortcuts').hidden = t.dataset.tab !== 'shortcuts';
+    $('pane-calendars').hidden = t.dataset.tab !== 'calendars';
     if (t.dataset.tab === 'shortcuts') loadInstalled();
   }));
 
@@ -548,7 +576,7 @@
   function closeEvent() { $('evSheet').classList.remove('show'); }
   $('evSheet').addEventListener('click', e => { if (e.target === $('evSheet')) closeEvent(); });
 
-  function render() { if (!S) return; applySettings(S.settings); renderFonts(); renderMusic(); renderVolume(); renderApps(); renderClaude(); renderCalendar(); if (!$('pane-shortcuts').hidden) renderPicker(); }
+  function render() { if (!S) return; applySettings(S.settings); renderFonts(); renderCalendarColors(); renderMusic(); renderVolume(); renderApps(); renderClaude(); renderCalendar(); if (!$('pane-shortcuts').hidden) renderPicker(); }
   function connect() {
     const es = new EventSource('/events');
     es.onmessage = e => {

@@ -12,7 +12,7 @@ function calendarList(config) {
   const seen = new Set();
   return raw
     .filter(c => !seen.has(c.url) && seen.add(c.url))
-    .map((c, i) => ({ name: c.name || `Calendar ${i + 1}`, url: c.url, color: c.color || PALETTE[i % PALETTE.length] }));
+    .map((c, i) => ({ name: c.name || `Calendar ${i + 1}`, url: c.url, color: config.calendarColors?.[c.name || `Calendar ${i + 1}`] || c.color || PALETTE[i % PALETTE.length] }));
 }
 
 async function fetchIcs(url, root) {
