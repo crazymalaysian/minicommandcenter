@@ -248,7 +248,7 @@
       : lim ? 'Starts with your next message'
       : u.liveError ? `Live usage paused: ${esc(u.liveError)}`
       : 'Waiting for Anthropic…';
-    return `<div class="u"><div class="u-head"><span class="num ${cls}">${num}</span><span class="k">${label}${lim ? '' : ' tokens'}</span></div>
+    return `<div class="u"><div class="u-head${lim ? '' : ' tok'}"><span class="num ${cls}">${num}</span><span class="k">${label}${lim ? '' : ' tokens'}</span></div>
       <div class="track ${cls}"><div class="val" style="width:${pct}%"></div>${elapsed}</div><div class="when">${when}</div></div>`;
   }
   function renderUsage(u) {

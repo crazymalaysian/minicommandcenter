@@ -172,6 +172,10 @@ button, input, select, textarea { font-family: inherit; }
 .u .num.mid { color: var(--warn); }
 .u .num.high { color: var(--hot); }
 .u .k { font-size: 19px; color: var(--muted); }
+/* Token counts are too wide to share a line with their label. */
+.u-head.tok { flex-direction: column; align-items: flex-start; gap: 0; }
+.u-head.tok .num { font-size: 32px; }
+.u-head.tok .k { font-size: 15px; line-height: 16px; }
 /* How much is used (the fill), and how far through the window we are (the marker). */
 .u .track { position: relative; height: 10px; margin-top: 8px; background: var(--line); border-radius: 5px; }
 .u .val { height: 100%; border-radius: 5px; background: var(--ok); transition: width .6s; }
