@@ -292,17 +292,19 @@
     const multi = (cal.calendars || []).length > 1;
     const row = e => {
       const dot = multi ? `<i class="cdot" style="background:${esc(e.color)}"></i>` : '';
-      return `<div class="ev${e.allDay ? ' allday' : ''}" data-id="${esc(e.id)}"><span class="t">${e.allDay ? 'All day' : hhmm(e.start)}</span><span class="n">${dot}${esc(e.title)}</span></div>`;
+      return `<div class="ev" data-id="${esc(e.id)}"><span class="t">${hhmm(e.start)}</span><span class="n">${dot}${esc(e.title)}</span></div>`;
+    };
+    // All-day events (leave, holidays) sit together as tags, so several share a line and all stay readable.
+    const dayRows = list => {
+      const tags = list.filter(e => e.allDay).map(e => `<span class="tag" data-id="${esc(e.id)}"${e.color ? ` style="--c:${esc(e.color)}"` : ''}>${esc(e.title)}</span>`).join('');
+      return (tags ? `<div class="alldays"><b>All day</b>${tags}</div>` : '') + list.filter(e => !e.allDay).map(row).join('');
     };
     const { today, later } = view.agendaColumns(evs, d, current);
-    setHTML($('agToday'), '<div class="day-name">Today</div>' + (today.map(row).join('') || '<div class="nothing">Nothing more today</div>'));
+    setHTML($('agToday'), '<div class="day-name">Today</div>' + (dayRows(today) || '<div class="nothing">Nothing more today</div>'));
     const tomorrow = dayKey(new Date(d.getTime() + 86400000));
-    let html = '', lastDay = null;
-    for (const e of later) {
-      const k = dayKey(e.start);
-      if (k !== lastDay) { lastDay = k; html += `<div class="day-name">${k === tomorrow ? 'Tomorrow' : longDay(e.start)}</div>`; }
-      html += row(e);
-    }
+    const days = new Map();
+    for (const e of later) days.set(dayKey(e.start), [...(days.get(dayKey(e.start)) || []), e]);
+    const html = [...days].map(([k, list]) => `<div class="day-name">${k === tomorrow ? 'Tomorrow' : longDay(list[0].start)}</div>${dayRows(list)}`).join('');
     setHTML($('agLater'), html || '<div class="day-name">Later</div><div class="nothing">Nothing yet</div>');
     renderTimeline(cal, d);
     $('calErr').textContent = cal.error || '';

@@ -224,7 +224,9 @@ button, input, select, textarea { font-family: inherit; }
 .ev { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 10px; font-size: 21px; padding: 4px 8px; margin: 0 -8px; cursor: pointer; border-radius: 12px; transition: background .15s; }
 .ev .t { color: var(--muted); font-variant-numeric: tabular-nums; }
 .ev .n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ev.allday .t { color: var(--accent); font-size: 17px; font-weight: 700; align-self: center; }
+.alldays { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 2px 0 4px; }
+.alldays b { color: var(--accent); font-size: 17px; margin-right: 4px; }
+.alldays .tag { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 17px; line-height: 22px; padding: 3px 10px; border-radius: 9px; background: color-mix(in srgb, var(--c, var(--accent)) 28%, var(--thumb)); cursor: pointer; }
 .ev:active { background: var(--row); }
 .nothing { color: var(--dim); font-size: 20px; }
 .err { font-size: 13px; color: var(--hot); }
