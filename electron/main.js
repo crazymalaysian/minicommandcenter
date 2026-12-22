@@ -82,6 +82,7 @@ app.whenReady().then(async () => {
   if (!(await serverUp())) require(path.join(ROOT, 'server.js')); // runs the hub server in this process
   createTray();
   place();
+  setInterval(place, 30 * 1000); // catches Windows moving the window without announcing a screen change
   for (const ev of ['display-added', 'display-removed', 'display-metrics-changed']) {
     screen.on(ev, () => setTimeout(place, 1000)); // let Windows finish rearranging screens first
   }
